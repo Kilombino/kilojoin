@@ -299,7 +299,8 @@ const sendBody = () => Object.assign({ coins: sending.coins, address: sending.ad
 function scanLine() {
   if (st.scanning) return `the node is scanning its UTXO set${st.scanProgress != null ? " · " + Math.floor(st.scanProgress) + " %" : ""} (on a small machine this can take a long while)`;
   if (st.scanError) return `<span class="err">the balance could not be read from the node: ${esc(st.scanError)}</span>`;
-  return st.scannedAt ? "scanned " + new Date(st.scannedAt).toLocaleTimeString() : "not scanned yet";
+  const leaving = st.spendingCoins ? ` · ${sats(st.spending)} sats being sent (unconfirmed, no longer in the balance)` : "";
+  return (st.scannedAt ? "scanned " + new Date(st.scannedAt).toLocaleTimeString() : "not scanned yet") + leaving;
 }
 
 function homeScreen() {

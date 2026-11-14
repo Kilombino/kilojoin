@@ -30,6 +30,12 @@ class Wallet(private val dir: File, private val rpc: Rpc, val xpub: String, val 
     }
 
     @Volatile var coins: List<Coin> = emptyList(); private set
+    /**
+     * Confirmed coins that a transaction still in the mempool already spends. `scantxoutset`
+     * only sees the chain, so without this a coin just sent would stay in the balance (and
+     * could be ticked again) until that transaction confirms.
+     */
+    @Volatile var spending: List<Coin> = emptyList(); private set
     @Volatile var scannedAt: Long = 0; private set
     @Volatile var tip: Int = 0; private set
 
@@ -82,7 +88,13 @@ class Wallet(private val dir: File, private val rpc: Rpc, val xpub: String, val 
             bump(b, i + 1)
         }
         tip = r.optInt("height", rpc.height())
-        coins = found.sortedByDescending { it.value }
+        // gettxout with the mempool: null means a mempool transaction spends it. If the node
+        // cannot answer, the coin is kept as spendable (as before).
+        val (gone, left) = found.partition { c ->
+            runCatching { rpc.txOut(c.txid, c.vout) == null }.getOrDefault(false)
+        }
+        spending = gone.sortedByDescending { it.value }
+        coins = left.sortedByDescending { it.value }
         scannedAt = System.currentTimeMillis()
     }
 

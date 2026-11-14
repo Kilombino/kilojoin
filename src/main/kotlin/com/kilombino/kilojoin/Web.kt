@@ -341,6 +341,8 @@ class Web(private val dir: File, private val rpc: Rpc, port: Int) {
         if (ws.isNotEmpty()) {
             val mixed = engine.mixedScripts()
             o.put("balance", ws.sumOf { w -> w.coins.sumOf { it.value } }).put("scannedAt", ws.minOf { it.scannedAt })
+                .put("spending", ws.sumOf { w -> w.spending.sumOf { it.value } })
+                .put("spendingCoins", ws.sumOf { w -> w.spending.size })
                 .put("scanning", Wallet.scanning).put("scanProgress", Wallet.scanProgress ?: JSONObject.NULL)
                 .put("scanError", Wallet.scanError ?: JSONObject.NULL)
             o.put("taproot", walletTr != null)
